@@ -1,0 +1,31 @@
+[project]
+name = "multi2uni"
+version = "0.1.0"
+description = "Relay UDP datagrams from an IPv4 multicast group to a unicast host:port"
+authors = [
+    {name = "Jeffrey Naujok"}
+]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.10,<4.0"
+keywords = ["udp", "multicast", "unicast", "relay", "proxy"]
+# Standard library only at runtime.
+dependencies = []
+
+[project.scripts]
+multi2uni = "multi2uni.relay:main"
+
+[project.urls]
+repository = "https://github.com/jnaujok/multi2uni"
+
+[tool.poetry]
+packages = [{include = "multi2uni", from = "src"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[dependency-groups]
+dev = [
+    "pytest (>=9.2.0,<10.0.0)"
+]

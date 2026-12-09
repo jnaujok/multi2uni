@@ -1,0 +1,21 @@
+# Template unit: one relay per config file.
+#   /etc/multi2uni/<name>.env  ->  systemctl enable --now multi2uni@<name>
+[Unit]
+Description=Multicast to unicast UDP relay (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/multi2uni/%i.env
+ExecStart=/usr/local/bin/multi2uni
+Restart=on-failure
+RestartSec=2
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
