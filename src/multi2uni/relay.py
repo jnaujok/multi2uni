@@ -161,7 +161,7 @@ def open_sender(cfg: Config) -> tuple[socket.socket, tuple[str, int]]:
     if cfg.source:
         host, _, sport = cfg.source.partition(":")
         sock.bind((host, int(sport) if sport else 0))
-    return sock, (target[0], target[1])
+    return sock, (str(target[0]), int(target[1]))
 
 
 class Stopper:
@@ -193,7 +193,7 @@ def run(cfg: Config) -> int:
         while not stopper.stop:
             try:
                 n, sender = rx.recvfrom_into(buf)
-            except socket.timeout:
+            except TimeoutError:
                 n = -1
             except InterruptedError:
                 continue

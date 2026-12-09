@@ -14,19 +14,56 @@ every datagram that arrives is sent unchanged to a unicast `host:port`.
 With [Poetry](https://python-poetry.org/) for development:
 
 ```bash
-poetry install
+poetry install --with test,dev   # runtime + pytest + ruff/mypy
 poetry run multi2uni --help
 ```
 
-As a system tool (for the service below), with pipx:
+Dependencies are split into groups so the runtime stays clean:
+
+| Group | Contents | Installed by default? |
+|---|---|---|
+| main | runtime dependencies (none: stdlib only) | yes |
+| `test` | pytest | no, add `--with test` |
+| `dev` | ruff, mypy | no, add `--with dev` |
+
+A plain `poetry install`, `poetry build`, or `poetry export --only main`
+never pulls in the test or dev tools.
+
+As a system tool on a connected host, with pipx:
 
 ```bash
 sudo PIPX_HOME=/opt/pipx PIPX_BIN_DIR=/usr/local/bin pipx install git+https://github.com/jnaujok/multi2uni
 ```
 
-Or build a wheel with `poetry build` and install `dist/*.whl` with pip.
 You can also run it with no install at all: `python3 -m multi2uni` from the
 `src` folder.
+
+## Airgapped deploy (wheelhouse)
+
+On a connected machine with Poetry and the
+[export plugin](https://github.com/python-poetry/poetry-plugin-export):
+
+```bash
+scripts/build-wheelhouse.sh            # writes ./wheelhouse
+```
+
+That builds the multi2uni wheel, exports the main group's locked
+requirements (test and dev groups excluded), builds wheels for them, and
+writes `SHA256SUMS`. Today the wheelhouse is a single pure-Python wheel plus
+an empty `requirements.txt`, so it installs on any Python 3.10+ regardless of
+OS or CPU.
+
+Copy the `wheelhouse` folder across, then on the airgapped host:
+
+```bash
+cd wheelhouse && sha256sum -c SHA256SUMS && cd ..
+python3 -m venv /opt/multi2uni
+/opt/multi2uni/bin/pip install --no-index --find-links wheelhouse multi2uni
+sudo ln -s /opt/multi2uni/bin/multi2uni /usr/local/bin/multi2uni
+```
+
+If compiled dependencies are ever added, build the wheelhouse on a machine
+with the same OS, CPU architecture and Python version as the target.
 
 ## Usage
 
@@ -90,7 +127,10 @@ which is enough as long as the ports are 1024 or higher.
 ## Test
 
 ```bash
+poetry install --with test,dev
 poetry run pytest
+poetry run ruff check
+poetry run mypy
 ```
 
 The tests include an end-to-end check that sends multicast on the loopback
